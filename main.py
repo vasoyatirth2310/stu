@@ -1,15 +1,46 @@
-from fastapi import FastAPI
-from routes.student_routes import router
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
-app = FastAPI(
-    title="University Student Management API",
-    description="FastAPI Student CRUD Application",
-    version="1.0"
-)
+app = FastAPI()
 
-app.include_router(router)
+students = {}
 
+class Student(BaseModel):
+    name: str
+    age: int
+    course: str
 
-@app.get("/")
-def home():
-    return {"message": "Student API is running"}
+# CREATE
+@app.post("/students/")
+def create_student(student: Student):
+    student_id = len(students) + 1
+    students[student_id] = student
+    return {"id": student_id, "student": student}
+
+# READ
+@app.get("/students/")
+def get_students():
+    return students
+
+# READ ONE
+@app.get("/students/{student_id}")
+def get_student(student_id: int):
+    if student_id not in students:
+        raise HTTPException(404, "Student not found")
+    return students[student_id]
+
+# UPDATE
+@app.put("/students/{student_id}")
+def update_student(student_id: int, student: Student):
+    if student_id not in students:
+        raise HTTPException(404, "Student not found")
+    students[student_id] = student
+    return student
+
+# DELETE
+@app.delete("/students/{student_id}")
+def delete_student(student_id: int):
+    if student_id not in students:
+        raise HTTPException(404, "Student not found")
+    del students[student_id]
+    return {"message": "Student deleted"}
